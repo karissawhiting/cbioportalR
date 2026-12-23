@@ -17,8 +17,9 @@ available_studies <- function(base_url =  NULL) {
 
   url_path <- paste0("studies")
   res <- cbp_api(url_path, base_url = base_url)$content %>%
-    dplyr::bind_rows(.) %>%
-    select("studyId", everything())
+    tibble::tibble(study = .) %>%
+    tidyr::unnest_wider("study") %>%
+    select(any_of("studyId"), everything())
 
   return(res)
 }
