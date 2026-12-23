@@ -1,3 +1,7 @@
+# cbioportalR (development version)
+
+* Fixed `available_studies()` dropping studies with empty `resourceCounts` and duplicating rows for studies with multiple `resourceCounts` entries (#83).
+
 # cbioportalR 1.1.1
 
 * Fixed bug in `available_studies()` that arose with underlying API change from V2 to V3.

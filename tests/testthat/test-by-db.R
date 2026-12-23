@@ -19,6 +19,59 @@ test_that("test endpoints- no parameters works without error", {
 
 })
 
+test_that("available_studies returns one row per study including empty resourceCounts", {
+  skip_if_not(exists("local_mocked_bindings", envir = asNamespace("testthat")))
+
+  mock_studies <- list(
+    list(
+      studyId = "acc_tcga",
+      name = "Adrenocortical Carcinoma",
+      resourceCounts = list()
+    ),
+    list(
+      studyId = "msk_spectrum_tme_2022",
+      name = "Ovarian Cancer - MSK SPECTRUM",
+      pmid = "36517593",
+      resourceCounts = list(
+        list(resourceId = "CHROMOSCOPE", sampleCount = 39L),
+        list(resourceId = "HE", sampleCount = 37L)
+      )
+    )
+  )
+
+  testthat::local_mocked_bindings(
+    cbp_api = function(...) list(content = mock_studies),
+    .package = "cbioportalR"
+  )
+
+  res <- available_studies(base_url = "public")
+  expect_equal(nrow(res), 2L)
+  expect_equal(res$studyId, c("acc_tcga", "msk_spectrum_tme_2022"))
+  expect_equal(names(res)[1], "studyId")
+  expect_equal(res$pmid, c(NA_character_, "36517593"))
+
+  testthat::local_mocked_bindings(
+    cbp_api = function(...) list(content = list()),
+    .package = "cbioportalR"
+  )
+
+  empty_res <- available_studies(base_url = "public")
+  expect_equal(nrow(empty_res), 0L)
+})
+
+test_that("available_studies retrieves all public studies without duplicates", {
+  skip_on_cran()
+  skip_if(httr::http_error("www.cbioportal.org/api"))
+
+  set_cbioportal_db(db = "public")
+  res <- available_studies()
+
+  expect_gt(nrow(res), 400L)
+  expect_equal(nrow(res), length(unique(res$studyId)))
+  expect_equal(names(res)[1], "studyId")
+  expect_true(all(c("acc_tcga", "blca_nmibc_2017", "msk_spectrum_tme_2022") %in% res$studyId))
+})
+
 
 # Test lookup_id() -------------------------------------------------------
 test_that("test lookup_id- works with sample without error", {
